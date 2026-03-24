@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  FAN
+  CLUB_ADMIN
+  LEAGUE_ADMIN
+  SUPER_ADMIN
+}
+
+enum TeamDivision {
+  MEN
+  LADIES
+}
+
+enum Zone {
+  SOUTHERN
+  NORTHERN
+}
+
+enum SeasonPhase {
+  REGULAR_SEASON
+  TOP8
+  TOURNAMENT
+}
+
+enum TournamentType {
+  EASTER
+  SELEBI_PHIKWE_EXTRAVAGANZA
+  INDEPENDENCE
+  TOP8_CHAMPIONSHIP
+}
+
+enum TransferStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+  COMPLETED
+}
+
+model User {
+  id           String       @id @default(uuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         UserRole
+  createdAt    DateTime     @default(now())
+}
+
+model Club {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  city      String
+  country   String
+  zone      Zone
+  createdAt DateTime @default(now())
+  teams     Team[]
+}
+
+model Team {
+  id             String       @id @default(uuid())
+  clubId         String
+  name           String       @unique
+  division       TeamDivision
+  zone           Zone
+  coachName      String?
+  chemistryScore Decimal      @default(50)
+  fitnessScore   Decimal      @default(50)
+  createdAt      DateTime     @default(now())
+  club           Club         @relation(fields: [clubId], references: [id])
+  players        Player[]
+}
+
+model Player {
+  id                String    @id @default(uuid())
+  teamId            String
+  firstName         String
+  lastName          String
+  age               Int
+  position          String
+  rating            Decimal
+  potential         Decimal
+  peakAge           Int
+  form              Decimal   @default(0)
+  fitness           Decimal   @default(100)
+  contractYearsLeft Int       @default(1)
+  marketValue       Decimal   @default(0)
+  createdAt         DateTime  @default(now())
+  team              Team      @relation(fields: [teamId], references: [id])
+}
+
+model Tournament {
+  id                String         @id @default(uuid())
+  name              String
+  type              TournamentType
+  startDate         DateTime
+  endDate           DateTime
+  qualifyingTeams   Int            @default(8)
+  divisions         String
+  qualificationRule String
+  createdAt         DateTime       @default(now())
+}
+
+model CompetitionStanding {
+  id            String       @id @default(uuid())
+  seasonName    String
+  zone          Zone
+  division      TeamDivision
+  phase         SeasonPhase
+  teamId        String
+  played        Int          @default(0)
+  wins          Int          @default(0)
+  draws         Int          @default(0)
+  losses        Int          @default(0)
+  runsFor       Int          @default(0)
+  runsAgainst   Int          @default(0)
+  runDifference Int          @default(0)
+  points        Int          @default(0)
+}
+
+model Match {
+  id           String       @id @default(uuid())
+  phase        SeasonPhase
+  homeTeamId   String
+  awayTeamId   String
+  homeScore    Int
+  awayScore    Int
+  winnerTeamId String?
+  createdAt    DateTime     @default(now())
+}
+
+model Transfer {
+  id           String         @id @default(uuid())
+  playerId     String
+  fromTeamId   String
+  toTeamId     String?
+  askingPrice  Decimal
+  status       TransferStatus @default(OPEN)
+  createdAt    DateTime       @default(now())
+}
+
+model TransferBid {
+  id            String   @id @default(uuid())
+  transferId    String
+  biddingTeamId String
+  bidAmount     Decimal
+  salaryOffer   Decimal
+  contractYears Int
+  status        String
+  createdAt     DateTime @default(now())
+}
+
+model AdPlacement {
+  id          String   @id @default(uuid())
+  title       String
+  body        String
+  cta         String
+  placement   String
+  imageUrl    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
